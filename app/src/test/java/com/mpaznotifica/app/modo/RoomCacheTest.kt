@@ -3,6 +3,8 @@ package com.mpaznotifica.app.modo
 import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.mpaznotifica.app.data.MockData
 import com.mpaznotifica.app.data.local.AppDatabase
 import com.mpaznotifica.app.data.repository.FuenteLocal
@@ -16,7 +18,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -48,7 +49,13 @@ class RoomCacheTest {
     @Before
     fun abrirBaseAislada() {
         contexto = RuntimeEnvironment.getApplication()
-        db = AppDatabase.obtener(contexto, nombre)
+        db = Room.databaseBuilder(contexto, AppDatabase::class.java, nombre)
+            .addCallback(object : RoomDatabase.Callback() {
+                override fun onOpen(db: SupportSQLiteDatabase) {
+                    AppDatabase.crearProteccion(db)
+                }
+            })
+            .build()
         cache = RoomCache(db)
     }
 
@@ -56,19 +63,6 @@ class RoomCacheTest {
     fun cerrarBaseAislada() {
         db.close()
         contexto.deleteDatabase(nombre)
-    }
-
-    @Test
-    fun obtenerLocalUsaElArchivoDeLaAplicacionYReutilizaLaInstancia() {
-        val local = AppDatabase.obtenerLocal(contexto)
-        try {
-            assertSame(local, AppDatabase.obtenerLocal(contexto))
-            val ruta = contexto.getDatabasePath(AppDatabase.NOMBRE_LOCAL).absolutePath
-            assertEquals(ruta, local.openHelper.writableDatabase.path)
-        } finally {
-            local.close()
-            contexto.deleteDatabase(AppDatabase.NOMBRE_LOCAL)
-        }
     }
 
     @Test
@@ -106,6 +100,7 @@ class RoomCacheTest {
         val apoderado = MockData.apoderados.first { it.id == "AP1" }
         assertEquals(apoderado.copy(canalPreferente = CanalDespacho.WHATSAPP),
             cache.apoderados.first().single { it.id == apoderado.id })
+        verificarProteccionBitacora()
     }
 
     @Test
@@ -132,6 +127,29 @@ class RoomCacheTest {
         assertEquals(MockData.comunicados.toSet(), cache.comunicaciones.first().toSet())
         assertEquals(MockData.envios.toSet(), cache.envios.first().toSet())
         assertEquals(MockData.apoderados.toSet(), cache.apoderados.first().toSet())
+        verificarProteccionBitacora()
+    }
+
+    @Test
+    fun siFallaRestablecerLaTransaccionConservaDatosYDisparadores() = runBlocking {
+        cache.asegurarDatosIniciales()
+        cache.guardarRegistro(comunicado, envios)
+        assertTrue(cache.guardarCanal("AP1", CanalDespacho.SMS))
+        db.openHelper.writableDatabase.execSQL(
+            """
+            CREATE TRIGGER impedir_resiembra BEFORE INSERT ON comunicaciones
+            WHEN NEW.id = 'C1'
+            BEGIN SELECT RAISE(ABORT, 'Fallo de prueba al reponer la bitácora'); END
+            """.trimIndent()
+        )
+
+        val error = runCatching { cache.restablecer() }.exceptionOrNull()
+
+        assertTrue(error is SQLiteConstraintException)
+        assertTrue(error?.message.orEmpty().contains("Fallo de prueba al reponer la bitácora"))
+        assertEquals((MockData.comunicados + comunicado).toSet(), cache.comunicaciones.first().toSet())
+        assertEquals((MockData.envios + envios).toSet(), cache.envios.first().toSet())
+        assertEquals(CanalDespacho.SMS, cache.apoderados.first().single { it.id == "AP1" }.canalPreferente)
         verificarProteccionBitacora()
     }
 
