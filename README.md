@@ -166,6 +166,31 @@ Prueba de interfaz (Compose UI Test) en `app/src/androidTest` (`LoginUiTest`): `
 
 Pruebas del backend: `cd backend && npm test`.
 
+### Cobertura unitaria local
+
+Desde la raíz del repositorio, ejecutar con JDK 21:
+
+```powershell
+.\gradlew.bat :app:coberturaDebugUnitTest --console=plain
+```
+
+La tarea ejecuta `testDebugUnitTest` cuando hace falta y usa JaCoCo 0.8.13 para generar
+`html/index.html` y `cobertura.xml` bajo `app/build/reports/jacoco/coberturaDebugUnitTest/`.
+El directorio de build queda fuera de Git. El porcentaje de líneas se calcula sobre líneas
+ejecutables y el informe muestra por separado las ramas y las clases. Para evaluar el 80 %,
+consultar el ViewModel y el repositorio local con su persistencia, además del total del informe.
+
+- El alcance incluye `viewmodel`, `domain`, `model`, `data/repository`, `data/local` y el despachador y
+  los servicios de mensajería simulada. Las clases locales sin pruebas, como el ViewModel,
+  las preferencias y Room, permanecen en el denominador. Las clases mixtas se cuentan completas.
+- La ruta de servidor aplazada queda fuera. Incluye `FuenteServidor`, `MpazRepository` (que opera
+  sobre la caché de servidor), `EstudianteRemoto`, `ReferenciaRemota`, `PruebaServidor` y el resto de
+  `data/remote` (clientes, contratos, DTO y adaptadores HTTP).
+- El informe de lógica excluye pantallas, navegación, arranque y utilidades nativas, así como los
+  datos de demostración de `MockData` y el código generado de Room y Android.
+- Solo se mide la suite JVM. Para cubrir el `AndroidViewModel` se necesitaría un entorno JVM que
+  simule Android, por ejemplo Robolectric, o dependencias sustituibles para sus pruebas unitarias.
+
 ## Cómo generar el APK firmado
 
 El proyecto no incluye llaves. El build `release` funciona sin firma (APK sin firmar); si se definen estas cuatro propiedades, se firma automáticamente:

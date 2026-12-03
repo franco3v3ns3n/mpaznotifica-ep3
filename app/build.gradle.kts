@@ -1,4 +1,5 @@
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     alias(libs.plugins.android.application)
@@ -6,6 +7,57 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     // KSP: genera el código de Room (DAO, base de datos) al compilar.
     alias(libs.plugins.ksp)
+    jacoco
+}
+
+jacoco {
+    toolVersion = "0.8.13"
+}
+
+tasks.register<JacocoReport>("coberturaDebugUnitTest") {
+    group = "verification"
+    description = "Mide la cobertura JVM de la lógica local de EP3."
+
+    val pruebas = tasks.named<Test>("testDebugUnitTest").get()
+    dependsOn(pruebas)
+    executionData(pruebas)
+
+    val clasesKotlin = tasks.named<KotlinCompile>("compileDebugKotlin").flatMap { it.destinationDirectory }
+    val clasesJava = tasks.named<JavaCompile>("compileDebugJavaWithJavac").flatMap { it.destinationDirectory }
+    val paquete = "com/mpaznotifica/app"
+
+    classDirectories.from(files(clasesKotlin, clasesJava).asFileTree.matching {
+        include(
+            "$paquete/viewmodel/**",
+            "$paquete/domain/**",
+            "$paquete/model/**",
+            "$paquete/data/repository/**",
+            "$paquete/data/local/**",
+            "$paquete/data/remote/Despachador*.class",
+            "$paquete/data/remote/ServicioMock*.class",
+            "$paquete/data/remote/Mock*Service.class",
+            "$paquete/data/remote/MensajeriaSimulada.class"
+        )
+        exclude(
+            "$paquete/data/repository/FuenteServidor.class",
+            "$paquete/data/repository/MpazRepository.class",
+            "$paquete/data/repository/MpazRepository\$*.class",
+            "$paquete/data/repository/EstudianteRemoto.class",
+            "$paquete/data/repository/ReferenciaRemota.class",
+            "$paquete/model/PruebaServidor*.class",
+            "$paquete/data/local/*_Impl.class",
+            "$paquete/data/local/*_Impl\$*.class"
+        )
+    })
+    sourceDirectories.from("src/main/java")
+
+    val destino = layout.buildDirectory.dir("reports/jacoco/coberturaDebugUnitTest")
+    reports {
+        html.required.set(true)
+        html.outputLocation.set(destino.map { it.dir("html") })
+        xml.required.set(true)
+        xml.outputLocation.set(destino.map { it.file("cobertura.xml") })
+    }
 }
 
 // Firma opcional del APK release. Las cuatro propiedades MPAZ_* se buscan, en este orden, en
