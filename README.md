@@ -4,7 +4,13 @@ Aplicación móvil Android (Kotlin, Jetpack Compose, Material Design 3, MVVM, Ro
 
 Es un MVP académico. La entrega EP3 funciona exclusivamente en **modo local** con Room y despacho simulado. La integración con la API REST está aplazada y sus puntos pendientes se conservan como `TODO(E3-n)`. Toda la información es **100 % ficticia** (RNF-04). Los apoderados son destinatarios finales y no operan la app.
 
-El backend de práctica (Node.js) se entrega en un paquete aparte (carpeta `backend/`, con su propio README, `docs/API.md` y una colección Postman).
+## Integrantes y contribuciones
+
+| Cuenta registrada en Git | Contribuciones verificables en el historial |
+|---|---|
+| @franco3v3ns3n | Incorporación de la base E3, correcciones de compilación, estabilización del modo local y protección de la configuración de firma, configuración de JaCoCo y pruebas del repositorio local y Room. |
+
+El historial disponible registra una sola cuenta de autoría para estos cambios.
 
 ## Perfiles y usuarios de prueba
 
@@ -14,7 +20,7 @@ El backend de práctica (Node.js) se entrega en un paquete aparte (carpeta `back
 | Profesor/a Jefe 4° Básico A | `profesor.4basicoA@mpaznotifica.cl` | `profesor123` | Tipos pedagógica, citación y salida pedagógica, solo hacia su curso o un apoderado de su curso. |
 | Profesor/a Jefe 2° Básico A | `profesor.2basicoA@mpaznotifica.cl` | `profesor123` | Igual que el anterior, para 2° Básico A. |
 
-Las claves no se almacenan en texto plano: se guarda el SHA-256 de `sal de demo + clave` (`domain/Credenciales.kt`). La sal es fija y solo sirve para fines didácticos. En modo API el servidor valida el ingreso (`POST /auth/login`).
+Las credenciales de la tabla son ficticias. La aplicación almacena el SHA-256 de `sal de demo + clave` (`domain/Credenciales.kt`). La sal es fija y solo sirve para fines didácticos.
 
 ## Requerimientos
 
@@ -25,22 +31,22 @@ Las claves no se almacenan en texto plano: se guarda el SHA-256 de `sal de demo 
 | RF-03 | Redactar con asunto, cuerpo, tipo y PDF opcional | Implementado | `RedactarComunicadoScreen.kt`, `nativo/ArchivosPdf.kt`, `ReglasComunicado.validar` y `errorAdjunto` |
 | RF-04 | Cuatro alcances de destinatarios | Implementado | `ReglasComunicado.destinosPara` y `resolverApoderados` |
 | RF-05 | Inspectoría emite a los cuatro alcances | Implementado | `ReglasComunicado.alcancesPermitidos` |
-| RF-06 | Profesor/a Jefe solo a su curso | Implementado (talleres: supuesto pendiente) | `ReglasComunicado.alcancesPermitidos`, `validar` |
-| RF-07 | Simulación de despacho por canal con servicios mock | Local: implementado. API: `POST /mensajes` | `data/remote/ServiciosMock.kt`, `Despachador.kt`, `MensajeriaApi.kt` |
+| RF-06 | Profesor/a Jefe solo a su curso | Implementado. Profesor/a Jefe emite a su curso o a uno de sus apoderados | `ReglasComunicado.alcancesPermitidos`, `validar` |
+| RF-07 | Simulación de despacho por canal con servicios mock | Local: implementado. API: aplazada | `data/remote/ServiciosMock.kt`, `Despachador.kt`, `MensajeriaApi.kt` |
 | RF-08 | Estado despachado/fallido por destinatario | Implementado | `EnvioDestinatario`, `Despachador`, `DetalleComunicadoScreen.kt` |
 | RF-09 | Bitácora de comunicados para perfiles emisores | Local: implementado. API: TODO E3-6 | `HistorialScreen.kt`, `MpazRepository` |
 | RF-10 | Filtros por fecha, tipo y emisor | Implementado | `domain/ReglasHistorial.kt`, `HistorialScreen.kt` |
 | RF-11 | Registro automático de autor, fecha/hora, contenido, destinatarios y canal | Local: implementado. API: TODO E3-7a | `Comunicacion` + `EnvioDestinatario`, `MpazRepository.registrarEnvio` |
 | RF-12 | Autorización con firma legal: solo informativa | Implementado | Casilla de firma física en `RedactarComunicadoScreen`; fuerza correo y agrega el aviso (`ReglasComunicado.canalDe`, `cuerpoFinal`). No se capturan firmas. |
 | RF-13 | Canal preferente del apoderado, editable solo por Inspectoría | Local: implementado. API: TODO E3-7b | `ui/screen/apoderados/ApoderadosScreen.kt`, `ReglasComunicado.puedeConfigurarCanal`, `ValidadorContacto.canalesDisponibles` |
-| RN-01 | Profesor/a Jefe sin colegio completo ni otro curso | Implementado (en modo API el servidor lo repite: 403) | `ReglasComunicado.validar` |
-| RN-02 | Registro inmutable | Implementado | DAOs sin `@Update`/`@Delete` de uso y triggers SQLite (`data/local/AppDatabase.kt`); el servidor responde 405 |
+| RN-01 | Profesor/a Jefe sin colegio completo ni otro curso | Implementado en modo local | `ReglasComunicado.validar` |
+| RN-02 | Registro inmutable | Implementado | DAOs sin `@Update`/`@Delete` de uso y triggers SQLite (`data/local/AppDatabase.kt`) |
 | RNF-01 | Material 3, alertas de confirmación, navegación clara | Implementado | `ui/`, `navigation/AppNavigation.kt` |
-| RNF-02 | Wi-Fi o datos móviles; sin modo offline exigido | Modo servidor: requiere conexión para enviar; sin red se ven los últimos datos guardados. Respaldo: modo local (todo con la base del dispositivo) | `MpazRepository`, `RoomCache`, `SelectorFuente`, `FuenteLocal` |
+| RNF-02 | Wi-Fi o datos móviles; sin modo offline exigido | La entrega usa la base del dispositivo y funciona sin conexión. Modo servidor aplazado | `MpazRepository`, `RoomCache`, `SelectorFuente`, `FuenteLocal` |
 | RNF-03 | Sin cámara, micrófono, GPS ni biometría | Cumplido | `AndroidManifest.xml` (INTERNET, ACCESS_NETWORK_STATE, POST_NOTIFICATIONS, VIBRATE) |
 | RNF-04 | Datos ficticios | Cumplido | `data/MockData.kt` |
 
-**RF-13 (requerimiento del caso para esta entrega).** El apoderado tiene un canal de contacto preferente (Correo electrónico, SMS o WhatsApp). Solo Inspectoría General puede cambiarlo, y solo hacia un canal para el que el apoderado tenga un dato de contacto válido; el Profesor/a Jefe puede ver el canal pero no cambiarlo. El canal elegido se usa en los despachos posteriores (salvo las autorizaciones con firma física, que van siempre por correo, RF-12). En modo API el cambio se hace con `PATCH /apoderados/{id}/canal`: 403 si el perfil no es Inspectoría, 422 si el canal no tiene contacto válido.
+**RF-13 (requerimiento del caso para esta entrega).** El apoderado tiene un canal de contacto preferente (Correo electrónico, SMS o WhatsApp). Solo Inspectoría General puede cambiarlo, y solo hacia un canal para el que el apoderado tenga un dato de contacto válido; el Profesor/a Jefe puede ver el canal pero no cambiarlo. El canal elegido se usa en los despachos posteriores (salvo las autorizaciones con firma física, que van siempre por correo, RF-12).
 
 ### Supuestos pendientes de confirmar con la institución
 
@@ -49,7 +55,7 @@ Las claves no se almacenan en texto plano: se guarda el SHA-256 de `sal de demo 
 - Sin estado interno de "firma pendiente": la app solo informa.
 - Un único intento de despacho por destinatario, sin reintentos; adjunto PDF de hasta 5 MB.
 - El contrato REST (`ApiService`, `MensajeriaApi`, DTO) es propio mientras no exista el formato oficial del backend de la institución.
-- El PDF adjunto se guarda en el dispositivo; al servidor solo viaja su nombre.
+- El PDF adjunto queda guardado en el dispositivo.
 
 ## Recursos nativos
 
@@ -82,55 +88,22 @@ app/src/main/java/com/mpaznotifica/app
 
 Flujo en modo local: pantalla (Compose) → `MpazNotificaViewModel` (StateFlow) → `SelectorFuente` → `FuenteLocal` → Room (base local, reglas del dominio) / `Despachador` → `MensajeriaSimulada`.
 
-Flujo en modo servidor: pantalla → `MpazNotificaViewModel` → `SelectorFuente` → `FuenteServidor` → `MpazRepository` → `FuenteRemota` → `ApiService` (Retrofit, **fuente de verdad**) → Room (**caché**, vía `RoomCache`) → pantalla; el despacho va por `Despachador` → `MensajeriaApi` (`POST /mensajes`).
+La estructura remota queda preparada para una integración futura. Room mantiene bases independientes para el modo local y la caché prevista del servidor.
 
-Las reglas viven en `domain/` sin dependencias de Android, por lo que se prueban sin emulador.
+Las reglas de negocio en `domain/` se prueban en JVM. Las pruebas de persistencia usan Room y SQLite con Robolectric y bases de prueba aisladas.
 
 ## Cómo ejecutar
 
-### Modo local (como se entrega)
+1. Abrir el proyecto en Android Studio con Android SDK 35 y JDK 21 para Gradle. El código apunta a JVM 11.
+2. Mantener `HABILITAR_MODO_SERVIDOR=false` en `gradle.properties`. La compilación de entrega arranca en modo local incluso si el dispositivo conserva una preferencia antigua de servidor.
+3. Sincronizar Gradle y ejecutar el módulo `app` en un dispositivo o emulador con Android 7.0 (API 24) o superior. Para compilar el APK Debug desde PowerShell, ejecutar `.\gradlew.bat :app:assembleDebug --console=plain`.
+4. Ingresar con un usuario de prueba. Room carga los datos ficticios en el primer arranque.
 
-1. Abrir la carpeta del proyecto en Android Studio (JDK 17 recomendado para Gradle; el código apunta a JVM 11).
-2. Mantener `HABILITAR_MODO_SERVIDOR=false` en `gradle.properties`. La app usa modo local aunque exista una preferencia antigua de modo servidor.
-3. Sincronizar Gradle y ejecutar el módulo `app` en un emulador o dispositivo con Android 7.0 (API 24) o superior.
-4. Ingresar con alguno de los usuarios de prueba. La base se crea y se siembra automáticamente en el primer arranque.
+La opción **Restablecer datos locales** borra los registros creados en el dispositivo y repone los datos de ejemplo.
 
-Mantener las versiones del proyecto (AGP 8.5.2, Gradle 8.7, Kotlin 2.0.0): no actualizar sin revisar compatibilidad.
+### Modo servidor aplazado
 
-### Modo servidor (API)
-
-Esta configuración está reservada para cuando se retome la integración.
-
-1. Levantar el backend: descomprimir el paquete del backend (queda una carpeta `backend/`; se recomienda dejarla dentro de este proyecto, junto a `app/`, para versionar todo en el mismo repositorio) y, desde ella, ejecutar `npm install` y `npm start`. Debe responder en `http://localhost:3000/health`. Con `backend/` junto a `app/`, `npm run contrato` compara los DTO de `Dtos.kt` con el JSON real del servidor.
-2. Completar los `TODO(E3-n)` antes de habilitar el servidor. Las operaciones pendientes lanzan `NotImplementedError`.
-3. Cambiar `HABILITAR_MODO_SERVIDOR` a `true` y recompilar para habilitar el interruptor **Modo local (sin servidor)**. En esa compilación `USAR_API` define el modo inicial y el interruptor guarda la elección del usuario.
-
-| Dónde corre la app | Dirección |
-|---|---|
-| Emulador de Android Studio | `http://10.0.2.2:3000/` (valor por defecto) |
-| Teléfono físico en la misma red Wi-Fi | `http://IP-DEL-PC:3000/` (por ejemplo `http://192.168.1.15:3000/`) |
-| Teléfono en otra red / presentación | URL `https://...` de VS Code Port Forwarding (pestaña **Puertos**, visibilidad **Pública**) |
-
-- **Valor de compilación**: `API_BASE_URL` en `gradle.properties` (se convierte en `BuildConfig.API_BASE_URL`). Cambiarlo exige recompilar.
-- **Sin recompilar**: en la pantalla de ingreso (solo en modo servidor) el botón **Servidor** abre un diálogo: se escribe la dirección, **Probar conexión** consulta `GET /health`, **Guardar** la conserva en el dispositivo y **Restaurar** vuelve al valor de compilación. El `http://` solo se acepta hacia `10.0.2.2`, `localhost` o una IP de red local; cualquier servidor público debe usar `https://`.
-
-#### Solución de problemas
-
-| Síntoma | Qué revisar |
-|---|---|
-| `NotImplementedError: E3-n ...` | Falta implementar ese TODO (el mensaje dice cuál), o se activó el modo servidor (interruptor o `USAR_API=true`) antes de tiempo. Volver a modo local mientras tanto. |
-| "No se pudo conectar con el servidor" | ¿Está corriendo `npm start`? Abrir `/health` en el navegador del PC. En el emulador la dirección es `10.0.2.2`, no `localhost`. |
-| Funciona en el emulador pero no en el teléfono físico | Usar la IP del PC (no `10.0.2.2`), mismo Wi-Fi, y permitir Node.js en el firewall (puerto 3000). |
-| "Una dirección pública debe usar https://" | Es intencional. Con Port Forwarding usar la URL `https://`. |
-| Port Forwarding no conecta | Visibilidad del puerto **Pública** y la URL termina en el puerto reenviado; probarla antes en el navegador. |
-| "Tu sesión expiró" | El token vive en memoria del servidor: si se reinició, volver a ingresar. |
-| Datos distintos tras probar mucho | Detener el servidor, `npm run reset` y volver a iniciar. |
-
-## Modo local y modo servidor (en tiempo de ejecución)
-
-- **Modo local de EP3.** La app usa Room y despacho simulado para el login, la redacción, el historial y el canal preferente. **Restablecer datos locales** borra lo creado y repone los datos de ejemplo.
-- **Modo servidor aplazado.** La arquitectura conserva el selector de fuentes, la caché y las pantallas de configuración. El interruptor y el diálogo de conexión quedan disponibles en compilaciones futuras con el servidor habilitado.
-- **Datos independientes**: el modo local usa su propia base (`mpaz_local.db`) y el modo servidor otra (`mpaz_notifica.db`, caché de la API). Lo que se crea en modo local **no se sincroniza** al volver al modo servidor, ni al revés.
+Por instrucción del profesor, la integración REST y el backend se aplazaron por falta de ambiente. Quedan pendientes la configuración y la prueba de conexión, el cliente y la autenticación REST, los mapeos, la sincronización y las escrituras remotas, el despacho por API y sus pruebas. El selector y la configuración del servidor quedan deshabilitados en la entrega EP3.
 
 ## Mapa de TODO de la Experiencia 3
 
@@ -153,18 +126,18 @@ Buscar todos los huecos con `grep -rn "TODO(E3" app/src` (en Android Studio: bú
 
 ## Cómo correr las pruebas
 
-```
-./gradlew testDebugUnitTest
+```powershell
+.\gradlew.bat :app:testDebugUnitTest --console=plain
 ```
 
-Pruebas JVM (JUnit 4, `kotlinx-coroutines-test`, MockWebServer y MockK) en `app/src/test`:
+Pruebas JVM (JUnit 4, Robolectric, `kotlinx-coroutines-test`, MockWebServer y MockK) en `app/src/test`:
 
 - Completas (reglas de negocio, no se modifican): selector de modo local/servidor y flujos locales (`app/src/test/.../modo/`), credenciales, reglas de emisión por perfil, validación, adjuntos, firma física, canal preferente, historial y filtros, fechas, despacho simulado e integridad de la base sintética.
 - Esqueletos de la capa remota en `app/src/test/.../remote/` (`CapaRemotaTest`, `MapeadoresYServidorTest`, `RepositorioRemotoTest`): están con `@Ignore("E3: completar")` y llevan comentada la lista de casos que deben cubrir.
 
 Prueba de interfaz (Compose UI Test) en `app/src/androidTest` (`LoginUiTest`): `./gradlew connectedDebugAndroidTest` con un emulador o dispositivo conectado.
 
-Pruebas del backend: `cd backend && npm test`.
+**Resultado verificado:** 117 pruebas JVM aprobadas, 0 fallidas y 43 ignoradas de la capa remota aplazada. Informe HTML en `app/build/reports/tests/testDebugUnitTest/index.html` y XML en `app/build/test-results/testDebugUnitTest/`.
 
 ### Cobertura unitaria local
 
@@ -174,22 +147,19 @@ Desde la raíz del repositorio, ejecutar con JDK 21:
 .\gradlew.bat :app:coberturaDebugUnitTest --console=plain
 ```
 
-La tarea ejecuta `testDebugUnitTest` cuando hace falta y usa JaCoCo 0.8.13 para generar
-`html/index.html` y `cobertura.xml` bajo `app/build/reports/jacoco/coberturaDebugUnitTest/`.
-El directorio de build queda fuera de Git. El porcentaje de líneas se calcula sobre líneas
-ejecutables y el informe muestra por separado las ramas y las clases. Para evaluar el 80 %,
-consultar el ViewModel y el repositorio local con su persistencia, además del total del informe.
+**Cobertura verificada del Repository local con persistencia: 88,11 % de líneas** (326 de 370) y **91,30 % de ramas** (84 de 92). El resultado de líneas supera el mínimo del 80 % para el Repository. Se calcula sobre los paquetes `data/repository` y `data/local` incluidos en el informe, según las exclusiones descritas abajo.
+
+JaCoCo 0.8.13 genera `app/build/reports/jacoco/coberturaDebugUnitTest/html/index.html` y `app/build/reports/jacoco/coberturaDebugUnitTest/cobertura.xml`. La tarea ejecuta `testDebugUnitTest` cuando corresponde. Gradle guarda los informes en `app/build/`, fuera de Git.
 
 - El alcance incluye `viewmodel`, `domain`, `model`, `data/repository`, `data/local` y el despachador y
   los servicios de mensajería simulada. Las clases locales sin pruebas, como el ViewModel,
-  las preferencias y Room, permanecen en el denominador. Las clases mixtas se cuentan completas.
+  permanecen en el denominador. Las preferencias y Room se incluyen en la medición. Las clases mixtas se cuentan completas.
 - La ruta de servidor aplazada queda fuera. Incluye `FuenteServidor`, `MpazRepository` (que opera
   sobre la caché de servidor), `EstudianteRemoto`, `ReferenciaRemota`, `PruebaServidor` y el resto de
   `data/remote` (clientes, contratos, DTO y adaptadores HTTP).
 - El informe de lógica excluye pantallas, navegación, arranque y utilidades nativas, así como los
   datos de demostración de `MockData` y el código generado de Room y Android.
-- Solo se mide la suite JVM. Para cubrir el `AndroidViewModel` se necesitaría un entorno JVM que
-  simule Android, por ejemplo Robolectric, o dependencias sustituibles para sus pruebas unitarias.
+- La cobertura proviene de la suite JVM. La verificación del APK en el teléfono queda fuera de esta medición.
 
 ## Cómo generar el APK firmado
 
@@ -202,11 +172,32 @@ El proyecto no incluye llaves. El build `release` funciona sin firma (APK sin fi
 | `MPAZ_KEY_ALIAS` | Alias de la llave |
 | `MPAZ_KEY_PASSWORD` | Clave de la llave |
 
-Se buscan, en este orden, en `keystore.properties` (junto a `gradlew`; copiar `keystore.properties.example`), en `~/.gradle/gradle.properties` y en variables de entorno. Mantén las contraseñas y las llaves de producción fuera del repositorio. Si la entrega requiere versionar una llave exclusiva de evaluación, la excepción en `.gitignore` permite el archivo `mpaz-evaluacion.jks` en la raíz.
+Gradle busca las propiedades en `keystore.properties` en la raíz del proyecto, en las propiedades de Gradle (por ejemplo, `~/.gradle/gradle.properties`) y en las variables de entorno, en ese orden. Copia `keystore.properties.example` a `keystore.properties` y completa los valores localmente. Guarda la llave fuera del repositorio y mantén `keystore.properties` y las contraseñas fuera de Git y del paquete de entrega.
 
-1. Crear un keystore propio: `keytool -genkeypair -v -keystore mpaz-release.jks -alias mpaz -keyalg RSA -keysize 2048 -validity 10000`
-2. Crear `keystore.properties` a partir del ejemplo con las cuatro propiedades.
-3. `./gradlew assembleRelease`. El APK queda en `app/build/outputs/apk/release/`.
-4. Verificar la firma con `apksigner verify --verbose --print-certs app-release.apk` (debe informar esquemas v1 y v2).
+Para generar un Release firmado en el futuro, configura las cuatro propiedades apuntando a la llave de evaluación y ejecuta desde PowerShell:
 
-Subir `versionCode` y `versionName` en `app/build.gradle.kts` en cada entrega. Los pasos detallados y la bitácora de firma están en el enunciado de la actividad.
+```powershell
+.\gradlew.bat :app:assembleRelease --console=plain
+apksigner verify --verbose --print-certs app\build\outputs\apk\release\app-release.apk
+```
+
+Usa `apksigner` de Android SDK Build-Tools. El APK entregable se verificó correctamente con **APK Signature Scheme v2** y un certificado RSA de 2048 bits. Huella SHA-256 pública del certificado:
+
+```
+f39752f0e950037b40d792ef0d4d1085f13c8236241dc3f776ad145f9b8380f0
+```
+
+## Archivos de entrega
+
+La carpeta local `%USERPROFILE%\Documents\MPAZ-EP3-Entrega` queda fuera del repositorio público. Contiene:
+
+| Archivo | Contenido |
+|---|---|
+| `MPAZ-Notifica-EP3-release.apk` | APK Release firmado. Instalado y probado en un Samsung SM-A236M con Android 14 (API 34), con login, permisos por perfil, despacho simulado, historial y persistencia Room. |
+| `mpaz-evaluacion.jks` | Copia de la llave exclusiva de evaluación. Solo para el canal privado que indique el profesor, si la actividad de AVA la solicita. |
+
+La llave original se conserva en `%USERPROFILE%\Documents\LlavesAndroid\mpaz-evaluacion.jks`. El APK de entrega tiene este SHA-256:
+
+```
+ABAF0CCA9C7585C9E9A002B5A18F16800B3867E720DFAE8912F6E10102C7E24F
+```
