@@ -39,6 +39,21 @@ class SelectorFuenteTest {
     }
 
     @Test
+    fun sinFuenteServidorUnaPreferenciaAntiguaSigueUsandoSoloModoLocal() = runTest {
+        val preferencia = ModoEnMemoria(inicialLocal = false)
+        val s = SelectorFuente(preferencia, local)
+
+        s.asegurarDatosIniciales()
+        s.sincronizar()
+
+        assertTrue(s.esLocal)
+        assertSame(local, s.actual())
+        assertEquals(local.usuariosEstado.value, s.usuarios.first())
+        assertEquals(listOf("asegurar", "sincronizar"), local.llamadas)
+        assertSame(local.mensajeriaPropia, s.mensajeria())
+    }
+
+    @Test
     fun conPreferenciaServidorLasOperacionesVanALaFuenteDelServidor() = runTest {
         val s = selector(inicialLocal = false)
 

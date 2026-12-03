@@ -11,9 +11,13 @@ build/
 .externalNativeBuild/
 .cxx/
 
-# Llave de evaluación: la pauta pide incluir el .jks, el APK firmado y su configuración en el repositorio
-
-# Llave de evaluación: la pauta pide incluir el .jks, el APK firmado y su configuración en el repositorio
+# Credenciales y llaves privadas de firma
+keystore.properties
+*.jks
+*.keystore
 *.p12
 *.pfx
 .env
+
+# Única excepción para la llave exclusiva de evaluación, si se decide versionarla.
+!/mpaz-evaluacion.jks

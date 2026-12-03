@@ -22,16 +22,18 @@ import kotlinx.coroutines.flow.flatMapLatest
 class SelectorFuente(
     private val preferencia: PreferenciaModo,
     private val local: FuenteDatos,
-    private val servidor: FuenteDatos
+    private val servidor: FuenteDatos? = null
 ) : FuenteDatos {
 
     /** Fuente que corresponde AHORA según la preferencia. */
-    fun actual(): FuenteDatos = if (preferencia.esLocal()) local else servidor
+    fun actual(): FuenteDatos = fuentePara(preferencia.esLocal())
 
-    override val esLocal: Boolean get() = preferencia.esLocal()
+    override val esLocal: Boolean get() = servidor == null || preferencia.esLocal()
+
+    private fun fuentePara(enLocal: Boolean): FuenteDatos = if (enLocal) local else servidor ?: local
 
     private fun <T> observar(leer: (FuenteDatos) -> Flow<T>): Flow<T> =
-        preferencia.modoLocal.flatMapLatest { enLocal -> leer(if (enLocal) local else servidor) }
+        preferencia.modoLocal.flatMapLatest { enLocal -> leer(fuentePara(enLocal)) }
 
     override val usuarios: Flow<List<Usuario>> = observar { it.usuarios }
     override val talleres = observar { it.talleres }
@@ -42,10 +44,10 @@ class SelectorFuente(
 
     override fun mensajeria(): MensajeriaApi = actual().mensajeria()
 
-    /** Deja listas las dos bases (la local y la caché del servidor) para poder cambiar de modo sin esperas. */
+    /** Prepara la base local y, cuando se habilita el servidor, su caché. */
     override suspend fun asegurarDatosIniciales() {
         local.asegurarDatosIniciales()
-        servidor.asegurarDatosIniciales()
+        servidor?.asegurarDatosIniciales()
     }
 
     override suspend fun buscarUsuario(correo: String): Usuario? = actual().buscarUsuario(correo)

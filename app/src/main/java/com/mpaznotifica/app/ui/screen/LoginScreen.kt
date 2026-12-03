@@ -56,7 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.mpaznotifica.app.R
 import com.mpaznotifica.app.ui.components.AvisoCard
 import com.mpaznotifica.app.ui.components.DialogoServidor
-import com.mpaznotifica.app.ui.components.InterruptorModoLocal
+import com.mpaznotifica.app.ui.components.ControlesModoLocal
 import com.mpaznotifica.app.ui.components.apoyo
 import com.mpaznotifica.app.viewmodel.MpazNotificaViewModel
 
@@ -106,8 +106,8 @@ fun LoginScreen(
     // Si se pasa a modo local con el diálogo abierto, se cierra (y no reaparece al volver).
     LaunchedEffect(modoLocal) { if (modoLocal) mostrarServidor = false }
 
-    // El diálogo "Servidor" solo existe en modo servidor.
-    if (!modoLocal && mostrarServidor) {
+    val mostrarControlesServidor = viewModel.servidorHabilitado && !modoLocal
+    if (mostrarControlesServidor && mostrarServidor) {
         DialogoServidor(viewModel = viewModel, onCerrar = { mostrarServidor = false })
     }
 
@@ -229,14 +229,14 @@ fun LoginScreen(
                         }
                     }
 
-                    if (!modoLocal) {
+                    if (mostrarControlesServidor) {
                         TextButton(onClick = { mostrarServidor = true }) {
                             Icon(Icons.Filled.Dns, contentDescription = null, modifier = Modifier.size(18.dp))
                             Text("  Servidor: $urlServidor")
                         }
                     }
 
-                    InterruptorModoLocal(viewModel = viewModel)
+                    ControlesModoLocal(viewModel = viewModel)
                 }
             }
         }

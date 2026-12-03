@@ -66,14 +66,8 @@ import java.util.UUID
  * el paquete domain (probadas en JVM) y los datos llegan por una única interfaz (SelectorFuente).
  * Las pantallas solo dibujan el estado (StateFlow + collectAsState) y llaman a estas funciones.
  *
- * Dos modos, que se eligen EN TIEMPO DE EJECUCIÓN con el interruptor "Modo local (sin servidor)"
- * (la preferencia se consulta en cada operación):
- *  - modo local: solo Room (base propia) + despacho simulado, con las mismas reglas del dominio y
- *    sin servidor. Es el respaldo y el valor de partida.
- *  - modo servidor: login, sincronización, envío y canal preferente pasan por el backend (la API es
- *    la fuente de verdad y Room es la caché que las pantallas observan). Depende de los TODO(E3-n).
- * BuildConfig.USAR_API (gradle.properties) solo define el valor INICIAL del interruptor:
- * false = modo local, true = modo servidor. Después manda lo que el usuario elija.
+ * La entrega EP3 funciona en modo local con Room y despacho simulado. Cuando una compilación
+ * habilita el servidor, el usuario puede cambiar de modo y la preferencia rige cada operación.
  */
 class MpazNotificaViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -82,8 +76,12 @@ class MpazNotificaViewModel(application: Application) : AndroidViewModel(applica
     private val sesionApi = SesionApi()
     private val cliente = ApiClient(configuracion, sesionApi)
 
-    /** Preferencia "modo local / modo servidor". USAR_API solo da el valor inicial (true = servidor). */
-    private val preferenciaModo = PreferenciasModo(application, inicialLocal = !BuildConfig.USAR_API)
+    val servidorHabilitado = BuildConfig.SERVIDOR_HABILITADO
+    private val preferenciaModo = PreferenciasModo(
+        application,
+        inicialLocal = !BuildConfig.USAR_API,
+        servidorHabilitado = servidorHabilitado
+    )
 
     /**
      * Única interfaz de datos: modo local = base Room propia (mpaz_local.db) con las reglas del
@@ -93,9 +91,13 @@ class MpazNotificaViewModel(application: Application) : AndroidViewModel(applica
     private val repositorio = SelectorFuente(
         preferencia = preferenciaModo,
         local = FuenteLocal(RoomCache(AppDatabase.obtenerLocal(application))),
-        servidor = FuenteServidor(
-            MpazRepository(AppDatabase.obtener(application), FuenteRemota { cliente.api() })
-        ) { cliente.mensajeria() }
+        servidor = if (servidorHabilitado) {
+            FuenteServidor(
+                MpazRepository(AppDatabase.obtener(application), FuenteRemota { cliente.api() })
+            ) { cliente.mensajeria() }
+        } else {
+            null
+        }
     )
     private val notificador = Notificador(application)
 
@@ -159,7 +161,7 @@ class MpazNotificaViewModel(application: Application) : AndroidViewModel(applica
      * creado en modo local no se sincroniza con el servidor.
      */
     fun cambiarModo(local: Boolean) {
-        if (preferenciaModo.esLocal() == local) return
+        if (!servidorHabilitado || preferenciaModo.esLocal() == local) return
         if (_envioUi.value is EstadoEnvioUi.Enviando) {
             _mensajes.tryEmit("Espera a que termine el envío para cambiar de modo")
             return

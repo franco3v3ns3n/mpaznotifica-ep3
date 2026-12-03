@@ -10,8 +10,8 @@ plugins {
 
 // Firma opcional del APK release. Las cuatro propiedades MPAZ_* se buscan, en este orden, en
 // keystore.properties (raíz del proyecto, fuera del repositorio: ver keystore.properties.example),
-// en ~/.gradle/gradle.properties y en variables de entorno. El repositorio nunca contiene llaves
-// ni contraseñas.
+// en ~/.gradle/gradle.properties y en variables de entorno. Mantener las credenciales y las
+// llaves de producción fuera del repositorio.
 val archivoKeystore = rootProject.file("keystore.properties")
 val propiedadesKeystore = Properties().apply {
     if (archivoKeystore.exists()) archivoKeystore.inputStream().use { load(it) }
@@ -28,14 +28,11 @@ val firmaAlias = propiedadDeFirma("MPAZ_KEY_ALIAS")
 val firmaClaveAlias = propiedadDeFirma("MPAZ_KEY_PASSWORD")
 val firmaCompleta = listOf(firmaArchivo, firmaClaveAlmacen, firmaAlias, firmaClaveAlias).all { it != null }
 
-// Experiencia 3: dirección base de la API (backend) y bandera de modo.
-//  - API_BASE_URL (gradle.properties): debe terminar en "/". El emulador ve el PC como 10.0.2.2.
-//  - USAR_API (gradle.properties): valor INICIAL del interruptor "Modo local (sin servidor)":
-//    false = parte en modo local (Room + despacho simulado, sin servidor); true = parte en modo
-//    servidor, que depende de lo que se implemente en los TODO(E3-n). Después manda la elección
-//    del usuario en la app (la preferencia se guarda en el dispositivo).
+// EP3 usa solo Room y despacho simulado. USAR_API elige el modo inicial cuando se
+// habilita el servidor en una compilación futura.
 val apiBaseUrl: String = (project.findProperty("API_BASE_URL") as String?)
     ?.trim()?.takeIf { it.isNotEmpty() } ?: "http://10.0.2.2:3000/"
+val servidorHabilitado = providers.gradleProperty("HABILITAR_MODO_SERVIDOR").orNull.toBoolean()
 val usarApi: Boolean = (project.findProperty("USAR_API") as String?)?.trim()?.lowercase() == "true"
 
 android {
@@ -52,6 +49,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("boolean", "SERVIDOR_HABILITADO", servidorHabilitado.toString())
         buildConfigField("boolean", "USAR_API", usarApi.toString())
     }
 

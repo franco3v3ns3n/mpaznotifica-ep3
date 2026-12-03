@@ -2,7 +2,7 @@
 
 Aplicación móvil Android (Kotlin, Jetpack Compose, Material Design 3, MVVM, Room) para la Escuela Escritora Marcela Paz (San Bernardo): reemplaza el flujo analógico de comunicaciones escolares por emisión, segmentación y trazabilidad de comunicados hacia apoderados, con permisos de emisión diferenciados por perfil.
 
-Es un MVP académico. El proyecto se entrega en **modo local** (Room + despacho simulado, sin servidor; se puede cambiar a modo servidor en tiempo de ejecución, ver "Modo local y modo servidor") y con el **andamiaje de integración con una API REST** (Retrofit) listo para completar: los huecos están marcados con `TODO(E3-n)`. Toda la información es **100 % ficticia** (RNF-04). Los apoderados son destinatarios finales y no operan la app.
+Es un MVP académico. La entrega EP3 funciona exclusivamente en **modo local** con Room y despacho simulado. La integración con la API REST está aplazada y sus puntos pendientes se conservan como `TODO(E3-n)`. Toda la información es **100 % ficticia** (RNF-04). Los apoderados son destinatarios finales y no operan la app.
 
 El backend de práctica (Node.js) se entrega en un paquete aparte (carpeta `backend/`, con su propio README, `docs/API.md` y una colección Postman).
 
@@ -91,7 +91,7 @@ Las reglas viven en `domain/` sin dependencias de Android, por lo que se prueban
 ### Modo local (como se entrega)
 
 1. Abrir la carpeta del proyecto en Android Studio (JDK 17 recomendado para Gradle; el código apunta a JVM 11).
-2. Verificar que `gradle.properties` tenga `USAR_API=false` (valor por defecto: la app parte en modo local).
+2. Mantener `HABILITAR_MODO_SERVIDOR=false` en `gradle.properties`. La app usa modo local aunque exista una preferencia antigua de modo servidor.
 3. Sincronizar Gradle y ejecutar el módulo `app` en un emulador o dispositivo con Android 7.0 (API 24) o superior.
 4. Ingresar con alguno de los usuarios de prueba. La base se crea y se siembra automáticamente en el primer arranque.
 
@@ -99,9 +99,11 @@ Mantener las versiones del proyecto (AGP 8.5.2, Gradle 8.7, Kotlin 2.0.0): no ac
 
 ### Modo servidor (API)
 
+Esta configuración está reservada para cuando se retome la integración.
+
 1. Levantar el backend: descomprimir el paquete del backend (queda una carpeta `backend/`; se recomienda dejarla dentro de este proyecto, junto a `app/`, para versionar todo en el mismo repositorio) y, desde ella, ejecutar `npm install` y `npm start`. Debe responder en `http://localhost:3000/health`. Con `backend/` junto a `app/`, `npm run contrato` compara los DTO de `Dtos.kt` con el JSON real del servidor.
-2. Completar los `TODO(E3-n)` (ver tabla más abajo). Con el modo servidor activo (interruptor o `USAR_API=true`) y sin completarlos, la app falla con `NotImplementedError`.
-3. Cambiar a modo servidor (ver "Modo local y modo servidor"): con el interruptor **Modo local (sin servidor)** de la pantalla de ingreso (sin recompilar), o bien poniendo `USAR_API=true` en `gradle.properties` para que la app parta en modo servidor (en ese caso revisar también `API_BASE_URL`, que debe terminar en `/`, y sincronizar Gradle). `USAR_API` solo define el valor INICIAL: una vez que se usa el interruptor, manda la elección guardada en el dispositivo; si se cambia `USAR_API` y se vuelve a compilar, el nuevo valor inicial vuelve a regir.
+2. Completar los `TODO(E3-n)` antes de habilitar el servidor. Las operaciones pendientes lanzan `NotImplementedError`.
+3. Cambiar `HABILITAR_MODO_SERVIDOR` a `true` y recompilar para habilitar el interruptor **Modo local (sin servidor)**. En esa compilación `USAR_API` define el modo inicial y el interruptor guarda la elección del usuario.
 
 | Dónde corre la app | Dirección |
 |---|---|
@@ -126,11 +128,9 @@ Mantener las versiones del proyecto (AGP 8.5.2, Gradle 8.7, Kotlin 2.0.0): no ac
 
 ## Modo local y modo servidor (en tiempo de ejecución)
 
-- **Modo local** (respaldo): la app usa solo su base Room, sin red, con las **mismas reglas de negocio** del dominio (`ReglasComunicado`, `ValidadorContacto`, `Credenciales`) y el despacho simulado. Login por hash local (misma sal que el servidor), redactar y enviar, historial y canal preferente operan y escriben localmente.
-- **Modo servidor**: login, datos y escrituras por la API, con Room como caché. Depende de los `TODO(E3-n)`. **Es el modo que se debe mostrar en la defensa**: el modo local es solo un respaldo si el servicio no está disponible.
-- **Cómo cambiar**: en la pantalla de ingreso, interruptor **Modo local (sin servidor)** (el cambio es inmediato; si había una sesión abierta se cierra). Una franja en la parte superior de todas las pantallas indica **MODO LOCAL** o **MODO SERVIDOR**. En modo servidor, si **Probar conexión** (diálogo **Servidor**) falla, el diálogo ofrece **Usar modo local**. En modo local, **Restablecer datos locales** borra lo creado y restaura los datos de ejemplo.
+- **Modo local de EP3.** La app usa Room y despacho simulado para el login, la redacción, el historial y el canal preferente. **Restablecer datos locales** borra lo creado y repone los datos de ejemplo.
+- **Modo servidor aplazado.** La arquitectura conserva el selector de fuentes, la caché y las pantallas de configuración. El interruptor y el diálogo de conexión quedan disponibles en compilaciones futuras con el servidor habilitado.
 - **Datos independientes**: el modo local usa su propia base (`mpaz_local.db`) y el modo servidor otra (`mpaz_notifica.db`, caché de la API). Lo que se crea en modo local **no se sincroniza** al volver al modo servidor, ni al revés.
-- **Qué NO se completa aquí**: activar el modo servidor sin haber implementado los `TODO(E3-n)` produce `NotImplementedError`; el interruptor no los reemplaza. El modo local no depende de ninguno de ellos.
 
 ## Mapa de TODO de la Experiencia 3
 
@@ -177,7 +177,7 @@ El proyecto no incluye llaves. El build `release` funciona sin firma (APK sin fi
 | `MPAZ_KEY_ALIAS` | Alias de la llave |
 | `MPAZ_KEY_PASSWORD` | Clave de la llave |
 
-Se buscan, en este orden, en `keystore.properties` (junto a `gradlew`; copiar `keystore.properties.example`), en `~/.gradle/gradle.properties` y en variables de entorno. Para la evaluación, el `.jks` y su configuración van en el repositorio (llave exclusiva de esta entrega, no reutilizable en otra app); el `.gitignore` excluye solo `local.properties`, `build/` y similares.
+Se buscan, en este orden, en `keystore.properties` (junto a `gradlew`; copiar `keystore.properties.example`), en `~/.gradle/gradle.properties` y en variables de entorno. Mantén las contraseñas y las llaves de producción fuera del repositorio. Si la entrega requiere versionar una llave exclusiva de evaluación, la excepción en `.gitignore` permite el archivo `mpaz-evaluacion.jks` en la raíz.
 
 1. Crear un keystore propio: `keytool -genkeypair -v -keystore mpaz-release.jks -alias mpaz -keyalg RSA -keysize 2048 -validity 10000`
 2. Crear `keystore.properties` a partir del ejemplo con las cuatro propiedades.

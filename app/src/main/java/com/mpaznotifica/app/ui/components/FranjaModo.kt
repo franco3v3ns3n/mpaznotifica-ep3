@@ -66,43 +66,43 @@ fun FranjaModo(viewModel: MpazNotificaViewModel, modifier: Modifier = Modifier) 
 }
 
 /**
- * Interruptor "Modo local (sin servidor)" con su explicación y, en modo local, la acción
- * "Restablecer datos locales". El cambio se aplica de inmediato.
+ * Ofrece el cambio de modo cuando hay servidor habilitado y el restablecimiento en modo local.
  */
 @Composable
-fun InterruptorModoLocal(viewModel: MpazNotificaViewModel, modifier: Modifier = Modifier) {
+fun ControlesModoLocal(viewModel: MpazNotificaViewModel, modifier: Modifier = Modifier) {
     val local by viewModel.modoLocal.collectAsState()
     var confirmando by remember { mutableStateOf(false) }
     var resultado by remember { mutableStateOf<Boolean?>(null) }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Modo local (sin servidor)", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    text = if (local) {
-                        "Activado: la app usa solo la base de este dispositivo, sin conexión."
-                    } else {
-                        "Desactivado: la app trabaja con el servidor."
+        if (viewModel.servidorHabilitado) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Modo local (sin servidor)", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = if (local) {
+                            "Activado: la app usa solo la base de este dispositivo, sin conexión."
+                        } else {
+                            "Desactivado: la app trabaja con el servidor."
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                Switch(
+                    checked = local,
+                    onCheckedChange = {
+                        resultado = null
+                        viewModel.cambiarModo(it)
                     },
-                    style = MaterialTheme.typography.bodySmall
+                    modifier = Modifier.testTag("interruptor_modo_local")
                 )
             }
-            Switch(
-                checked = local,
-                onCheckedChange = {
-                    resultado = null
-                    viewModel.cambiarModo(it)
-                },
-                modifier = Modifier.testTag("interruptor_modo_local")
+            Text(
+                text = "Los datos locales y los del servidor son independientes.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Text(
-            text = "Respaldo para demostrar sin servicio. Los datos locales y los del servidor son " +
-                "independientes: lo creado en modo local no se sincroniza al volver al modo servidor.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
         if (local) {
             TextButton(onClick = { confirmando = true }) { Text("Restablecer datos locales") }
             when (resultado) {
