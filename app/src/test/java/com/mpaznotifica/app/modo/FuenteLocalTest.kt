@@ -8,6 +8,7 @@ import com.mpaznotifica.app.data.remote.MensajeriaSimulada
 import com.mpaznotifica.app.data.remote.MockEmailService
 import com.mpaznotifica.app.data.remote.MockSmsService
 import com.mpaznotifica.app.data.remote.MockWhatsAppService
+import com.mpaznotifica.app.data.repository.AlmacenLocal
 import com.mpaznotifica.app.data.repository.FuenteLocal
 import com.mpaznotifica.app.domain.ReglasComunicado
 import com.mpaznotifica.app.model.AlcanceEnvio
@@ -18,11 +19,13 @@ import com.mpaznotifica.app.model.EnvioDestinatario
 import com.mpaznotifica.app.model.EstadoEnvio
 import com.mpaznotifica.app.model.Perfil
 import com.mpaznotifica.app.model.TipoComunicacion
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -86,6 +89,15 @@ class FuenteLocalTest {
     fun loginLocalConUsuarioInexistenteEsNoAutorizado() = runTest {
         val r = fuente.iniciarSesion("nadie@mpaznotifica.cl", "inspectoria123") as ApiResult.Error
         assertEquals(CausaError.NO_AUTORIZADO, r.causa)
+    }
+
+    @Test
+    fun usuarioSinHashLocalNoPuedeIniciarSesion() = runTest {
+        almacen.usuariosEstado.value = listOf(inspectoria.copy(claveHash = ""))
+
+        val resultado = fuente.iniciarSesion(inspectoria.usuario, "inspectoria123") as ApiResult.Error
+
+        assertEquals(CausaError.NO_AUTORIZADO, resultado.causa)
     }
 
     @Test
@@ -177,6 +189,33 @@ class FuenteLocalTest {
     }
 
     @Test
+    fun autorAusenteNoPuedeRegistrarUnComunicado() = runTest {
+        val comunicado = comunicacion(autor = profesor.copy(id = "AUTOR-INEXISTENTE"))
+
+        val resultado = fuente.registrarEnvio(comunicado, comunicado.destinoReferencia, envios(comunicado))
+            as ApiResult.Error
+
+        assertEquals(CausaError.NO_AUTORIZADO, resultado.causa)
+        assertEquals(MockData.comunicados, almacen.comunicacionesEstado.value)
+        assertEquals(MockData.envios, almacen.enviosEstado.value)
+    }
+
+    @Test
+    fun unEnvioQueReferenciaOtroComunicadoNoLlegaAlAlmacen() = runTest {
+        val comunicado = comunicacion()
+        val enviosValidos = envios(comunicado)
+        val enviosInvalidos = enviosValidos.dropLast(1) + enviosValidos.last().copy(comunicacionId = "OTRO")
+
+        val error = runCatching {
+            fuente.registrarEnvio(comunicado, comunicado.destinoReferencia, enviosInvalidos)
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+        assertEquals(MockData.comunicados, almacen.comunicacionesEstado.value)
+        assertEquals(MockData.envios, almacen.enviosEstado.value)
+    }
+
+    @Test
     fun laAutorizacionConFirmaFisicaExigeElCanalCorreoEnTodosLosEnvios() = runTest {
         val sinCorreo = comunicacion(firma = true)
         val rechazado = fuente.registrarEnvio(sinCorreo, "4° Básico A", envios(sinCorreo, CanalDespacho.SMS))
@@ -250,6 +289,62 @@ class FuenteLocalTest {
     fun sinUsuarioActivoNoSePuedeCambiarElCanal() = runTest {
         val r = fuente.actualizarCanalPreferente(null, "AP1", CanalDespacho.SMS) as ApiResult.Error
         assertEquals(CausaError.NO_AUTORIZADO, r.causa)
+    }
+
+    @Test
+    fun siLaActualizacionYaNoEncuentraAlApoderadoNoDevuelveExito() = runTest {
+        val almacenSinFila = object : AlmacenLocal by almacen {
+            override suspend fun guardarCanal(apoderadoId: String, canal: CanalDespacho) = false
+        }
+
+        val resultado = FuenteLocal(almacenSinFila)
+            .actualizarCanalPreferente(inspectoria, "AP1", CanalDespacho.SMS) as ApiResult.Error
+
+        assertEquals(CausaError.NO_ENCONTRADO, resultado.causa)
+        assertEquals(MockData.apoderados, almacen.apoderadosEstado.value)
+    }
+
+    @Test
+    fun losFallosAlGuardarCanalYRestablecerDevuelvenErrorLocal() = runTest {
+        val almacenConFallo = object : AlmacenLocal by almacen {
+            override suspend fun guardarCanal(apoderadoId: String, canal: CanalDespacho): Boolean =
+                error("Falló la escritura del canal")
+
+            override suspend fun restablecer() = error("Falló el restablecimiento")
+        }
+        val fuenteConFallo = FuenteLocal(almacenConFallo)
+
+        val canal = fuenteConFallo.actualizarCanalPreferente(inspectoria, "AP1", CanalDespacho.SMS) as ApiResult.Error
+        val restablecer = fuenteConFallo.restablecer() as ApiResult.Error
+
+        assertEquals(CausaError.LOCAL, canal.causa)
+        assertEquals(CausaError.LOCAL, restablecer.causa)
+    }
+
+    @Test
+    fun lasEscriturasPropaganLaCancelacionDeLaCorrutina() = runTest {
+        val cancelacion = CancellationException("Cancelación de la escritura")
+        val almacenCancelado = object : AlmacenLocal by almacen {
+            override suspend fun guardarRegistro(comunicacion: Comunicacion, envios: List<EnvioDestinatario>) {
+                throw cancelacion
+            }
+
+            override suspend fun guardarCanal(apoderadoId: String, canal: CanalDespacho): Boolean = throw cancelacion
+
+            override suspend fun restablecer() {
+                throw cancelacion
+            }
+        }
+        val fuenteCancelada = FuenteLocal(almacenCancelado)
+        val comunicado = comunicacion()
+
+        assertSame(cancelacion, runCatching {
+            fuenteCancelada.registrarEnvio(comunicado, comunicado.destinoReferencia, envios(comunicado))
+        }.exceptionOrNull())
+        assertSame(cancelacion, runCatching {
+            fuenteCancelada.actualizarCanalPreferente(inspectoria, "AP1", CanalDespacho.SMS)
+        }.exceptionOrNull())
+        assertSame(cancelacion, runCatching { fuenteCancelada.restablecer() }.exceptionOrNull())
     }
 
     // ------------------------------------------------------------------ restablecer

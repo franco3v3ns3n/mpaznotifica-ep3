@@ -14,6 +14,14 @@ jacoco {
     toolVersion = "0.8.13"
 }
 
+tasks.withType<Test>().configureEach {
+    extensions.configure<JacocoTaskExtension> {
+        // Robolectric carga las clases probadas con su cargador aislado, sin ubicación de código.
+        isIncludeNoLocationClasses = true
+        includes = listOf("com.mpaznotifica.app.*")
+    }
+}
+
 tasks.register<JacocoReport>("coberturaDebugUnitTest") {
     group = "verification"
     description = "Mide la cobertura JVM de la lógica local de EP3."
@@ -185,6 +193,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.mockk)
+    testImplementation("org.robolectric:robolectric:4.15.1")
 
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.mockk.android)

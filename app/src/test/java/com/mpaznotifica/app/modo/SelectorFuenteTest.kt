@@ -32,8 +32,9 @@ class SelectorFuenteTest {
 
         s.iniciarSesion("inspectoria@mpaznotifica.cl", "inspectoria123")
         s.sincronizar()
+        s.cerrarSesion("token-local")
 
-        assertEquals(listOf("login", "sincronizar"), local.llamadas)
+        assertEquals(listOf("login", "sincronizar", "logout"), local.llamadas)
         assertTrue(servidor.llamadas.isEmpty())
         assertTrue(s.esLocal)
     }
